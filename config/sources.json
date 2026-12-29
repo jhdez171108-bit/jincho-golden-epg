@@ -1,0 +1,18 @@
+{
+  "m3u": "m3u/lista-jincho-esport.m3u",
+  "database": "database/epg.sqlite",
+  "output_dir": "output",
+  "country_preference": ["ni", "mx", "es", "ar", "co", "cl", "pe", "ve", "br", "sv", "gt", "hn", "cr", "pa", "do", "us"],
+  "schedule": { "refresh_hours": 6, "verify_hours": 12, "rebuild_hours": 24, "cleanup_days": 7 },
+  "providers": [
+    {
+      "name": "iptv-epg.org",
+      "type": "iptv-epg",
+      "enabled": true,
+      "countries": ["ni", "mx", "es", "ar", "co", "cr", "gt", "hn", "sv", "pa", "do", "cl", "pe", "ve", "br", "us"],
+      "timeout": 240,
+      "cache_dir": "data/cache",
+      "cache_hours": 6
+    }
+  ]
+}

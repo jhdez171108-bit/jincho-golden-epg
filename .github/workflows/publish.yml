@@ -1,0 +1,62 @@
+name: Publicar EPG
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependencias
+        run: pip install -r requirements.txt
+      - name: Pruebas
+        run: python -m pytest -q tests
+      - name: Escribir M3U (secreto)
+        env:
+          M3U_B64: ${{ secrets.M3U_B64 }}
+        run: |
+          mkdir -p m3u
+          printf '%s' "$M3U_B64" | base64 -d | gunzip > m3u/lista-jincho-esport.m3u
+          wc -l m3u/lista-jincho-esport.m3u
+      - name: Actualizar EPG (M3U -> proveedores -> SQLite -> XMLTV/JSON)
+        run: python -m backend.cli refresh
+      - name: Armar sitio estatico
+        run: |
+          mkdir -p _site/api/roku
+          cp output/roku/programmes.json _site/api/roku/programmes.json
+          cp output/channel_mapping.json _site/channel_mapping.json
+          cp output/providers_status.json _site/providers_status.json
+          cp output/epg.xml.gz _site/epg.xml.gz
+          cp output/channels.xml _site/channels.xml
+          cp frontend/index.html _site/index.html
+          ls -la _site _site/api/roku
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
